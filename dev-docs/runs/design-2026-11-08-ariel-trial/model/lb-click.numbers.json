@@ -1,0 +1,38 @@
+{
+ "E": {
+  "APP>GATE#1": 10,
+  "CAD>SRV#1": 5,
+  "CODE>SRV#1": 6,
+  "FIN>SCREEN#1": 13,
+  "GATE>FIN#1": 11,
+  "GATE>LOG#1": 12,
+  "HU>PAGE#1": 3,
+  "LS>APP#1": 9,
+  "PAGE>CAD#1": 4,
+  "PAGE>LS#1": 7,
+  "PAGE>SCREEN#1": 8,
+  "ROW>HU#1": 2,
+  "SCREEN>HU#1": 14,
+  "SL>ROW#1": 1
+ },
+ "G": {
+  "ext": 1
+ },
+ "N": {
+  "APP": 10,
+  "CAD": 7,
+  "CODE": 5,
+  "FIN": 12,
+  "GATE": 11,
+  "HU": 2,
+  "LOG": 14,
+  "LS": 9,
+  "PAGE": 6,
+  "ROW": 4,
+  "SCREEN": 13,
+  "SL": 3,
+  "SRV": 8,
+  "TITLE": 1
+ },
+ "retired": {}
+}

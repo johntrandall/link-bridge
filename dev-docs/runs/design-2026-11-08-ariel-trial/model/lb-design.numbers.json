@@ -1,0 +1,46 @@
+{
+ "E": {
+  "AR>CODE#1": 7,
+  "AR>DEC#1": 6,
+  "AR>GH#1": 18,
+  "AR>GT#1": 14,
+  "AR>HIST#1": 17,
+  "AR>HU#1": 4,
+  "AR>IDLE#1": 9,
+  "AR>LA#1": 19,
+  "AR>OS#1": 20,
+  "AR>VF#1": 8,
+  "CODE>VF#1": 10,
+  "GT>HK#1": 15,
+  "HK>CODE#1": 16,
+  "HU>AR#1": 5,
+  "IDLE>AR#1": 13,
+  "INT>AR#1": 3,
+  "OS>AR#1": 2,
+  "OS>INT#1": 1,
+  "VF>AR#1": 12,
+  "VF>CODE#1": 11
+ },
+ "G": {
+  "ext": 3,
+  "sess": 1,
+  "vsess": 2
+ },
+ "N": {
+  "AR": 9,
+  "CODE": 6,
+  "DEC": 5,
+  "GH": 8,
+  "GT": 12,
+  "HIST": 7,
+  "HK": 13,
+  "HU": 2,
+  "IDLE": 10,
+  "INT": 4,
+  "LA": 14,
+  "OS": 3,
+  "TITLE": 1,
+  "VF": 11
+ },
+ "retired": {}
+}

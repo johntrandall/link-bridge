@@ -1,0 +1,27 @@
+{
+ "E": {
+  "ACT>SRV#1": 4,
+  "HU>ACT#1": 1,
+  "PC>TS#1": 2,
+  "RT>PT#1": 8,
+  "SRV>PC#1": 6,
+  "SRV>RATE#1": 5,
+  "SRV>RT#1": 7,
+  "TS>SRV#1": 3
+ },
+ "G": {
+  "ext": 1
+ },
+ "N": {
+  "ACT": 6,
+  "HU": 2,
+  "PC": 3,
+  "PT": 9,
+  "RATE": 7,
+  "RT": 8,
+  "SRV": 5,
+  "TITLE": 1,
+  "TS": 4
+ },
+ "retired": {}
+}

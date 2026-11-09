@@ -1,0 +1,35 @@
+{
+ "E": {
+  "HD>SEAT#1": 13,
+  "HU>PAGE#1": 3,
+  "HU>PAGE#2": 4,
+  "LED>WBR#1": 10,
+  "LOCK>SRV#1": 6,
+  "PAGE>SRV#1": 5,
+  "SEATS>HU#1": 2,
+  "SRV>LOCK#1": 7,
+  "SRV>PAGE#1": 8,
+  "SRV>WBR#1": 9,
+  "WBD>SEATS#1": 1,
+  "WBR>HD#1": 12,
+  "WBR>PAGE#1": 11
+ },
+ "G": {
+  "ext": 1,
+  "sess": 2
+ },
+ "N": {
+  "HD": 10,
+  "HU": 2,
+  "LED": 9,
+  "LOCK": 7,
+  "PAGE": 5,
+  "SEAT": 11,
+  "SEATS": 3,
+  "SRV": 6,
+  "TITLE": 1,
+  "WBD": 4,
+  "WBR": 8
+ },
+ "retired": {}
+}
