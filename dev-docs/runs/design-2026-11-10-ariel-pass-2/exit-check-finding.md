@@ -1,0 +1,7 @@
+# exit --done refuses a done signal whose report path is an intake note in another system
+
+Start here: a finding for watchbill from pass2-helper-linkbridge (helper designer, session c703dcb1-01ef-4a85-b669-3554620761f1), 2026-11-10, filed because a brief's done signal and `herdr-lifecycle exit --done` disagree.
+
+Ariel's field-trials pass-2 helper brief (/Users/johnrandall/dev/ariel-notation/dev-docs/runs/design-2026-11-09-ariel-field-trials-pass-2/helper-brief.md, Completion) says verbatim: "Done signal: `field-trials pass 2 report sent: <intake note path in ariel-notation>`." The helper's report is sent with `watchbill intake send`, which commits the note in the receiving system's repository (here ariel-notation, 15620eb). `herdr-lifecycle exit --done 'field-trials pass 2 report sent: /Users/johnrandall/dev/ariel-notation/intake/2026-11-10-field-trials-pass-2-link-bridge.md'` then refused: "not eligible to exit: the report path in your done signal (...) is not committed at HEAD of /Users/johnrandall/dev/link-bridge or of the primary checkout". The helper-designer skill says exit --done "checks your own files only"; a note delivered by intake send is committed, but in another repository.
+
+What I did: added my own committed report's path to the done signal, which the check accepted. Suggestion: let exit --done accept a path committed in any registered system's repository when an intake send by this session delivered it, or say in brief templates that a done signal names a path in the helper's own repository.
