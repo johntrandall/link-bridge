@@ -1,0 +1,82 @@
+%%{init: {"theme":"base","themeVariables":{"fontSize":"15px","edgeLabelBackground":"#ffffff"},"flowchart":{"wrappingWidth":300,"curve":"basis","nodeSpacing":30,"rankSpacing":55}}}%%
+flowchart TB
+  %% registry: link-bridge.numbers.json
+  classDef human fill:#fcd34d,stroke:#92400e,color:#111,stroke-width:2px
+  classDef seat fill:#bfdbfe,stroke:#1e3a8a,color:#111,stroke-width:3px
+  classDef crew fill:#bbf7d0,stroke:#14532d,color:#111,stroke-width:1px
+  classDef engine fill:#e5e7eb,stroke:#374151,color:#111,stroke-width:1px
+  classDef store fill:#fff,stroke:#111,color:#111
+  classDef absent fill:#fff,stroke:#b91c1c,color:#b91c1c,stroke-width:2px,stroke-dasharray:2 3
+  classDef asp fill:#fff7ed,stroke:#ea580c,color:#111,stroke-width:3px,stroke-dasharray:10 5
+  classDef ghost fill:#fff,stroke:#9ca3af,color:#6b7280,stroke-dasharray:3 3
+  classDef note fill:#fff,stroke:#d1d5db,color:#374151
+  classDef title fill:#fff,stroke:#d1d5db,color:#374151
+  classDef vocab fill:#fefce8,stroke:#a16207,color:#111
+  classDef key fill:#fff,stroke:#9ca3af,color:#374151,stroke-width:1px
+  classDef outside fill:#fff,stroke:#6b7280,color:#111,stroke-width:1px
+  classDef collapsed fill:#f3f4f6,stroke:#111827,color:#111,stroke-width:3px
+
+  TITLE["SUSANBONES, THE MAC · what a reboot ends and what comes back<br/>launchd’s jobs expanded; the PROCESS and TAB groups are lifetimes Ariel has no frame for"]:::title
+  OSMAC["⚙️ macOS on SusanBones: boot, login, shutdown"]:::engine
+  LD["🕹️ launchd"]:::engine
+  AGPLIST[("📄 ~/Library/LaunchAgents/sh.brew.link-bridge.plist (KeepAlive, RunAtLoad; brew services wrote it) <span style='white-space:nowrap'>🕹️@per-user</span>")]:::store
+  KIT[("📄 frontdoor/com.link-bridge.front-door.plist (the repo kit) <span style='white-space:nowrap'>🕹️@system</span> (NOT INSTALLED)")]:::store
+  CADDY["⚙️ Caddy, the front door: link.localhost :80 to :5465 (root)"]:::engine
+  TS["⚙️ Tailscale Serve: susanbones :5465 http and :5466 https (sets Tailscale-User-Login)"]:::engine
+  TSCFG[("📄 tailscale serve config (tailscaled) @machine:all")]:::store
+  LOG[("📄 ~/Library/Logs/link-bridge.log")]:::store
+  LS["⚙️ Launch Services (macOS: who opens a URL scheme)"]:::engine
+  LSREG[("📄 URL-scheme registrations: reveal:// and herdr-jump:// to the two applets @operator:all")]:::store
+  RAPP["🏠⚙️ Reveal in Finder.app (applet, ~/Applications)"]:::engine
+  BR["⚙️ the browser (Chrome, Safari; on the Mac or an iPad)"]:::engine
+  subgraph extat["EXTERNAL: admin-technical (its front-door kit)"]
+    direction TB
+    SPE[________________________]:::spacer
+    CADDYDEF[("📄 com.johnrandall.local-front-door.plist and its Caddyfile (root, 0644) <span style='white-space:nowrap'>🕹️@system</span>")]:::store
+  end
+  style extat fill:#f3f4f6,stroke:#374151,stroke-width:2px
+  subgraph tab["TAB: one browser tab, until it closes"]
+    direction TB
+    PAGE["🏠⚙️ a bridge page and its script (public/*.js)"]:::engine
+  end
+  style tab fill:#fafaf9,stroke:#a8a29e,stroke-width:1px,stroke-dasharray:1 3
+  subgraph proc["PROCESS: link-bridge serve, until it exits (no Ariel frame; a plain group)"]
+    direction TB
+    SRV["🏠⚙️ link-bridge serve :5465 (bin/link-bridge)"]:::engine
+    WAKEST[("📄 the wake slot: WAKE_LAST, last wake per seat (in memory) 🔒")]:::store
+    RATE[("📄 rate buckets per action (in memory)")]:::store
+  end
+  style proc fill:#fafaf9,stroke:#a8a29e,stroke-width:1px,stroke-dasharray:1 3
+
+  classDef spacer fill:none,stroke:none,color:#ffffff00
+  OSMAC == "🚀 STARTS · at boot; its per-user jobs at login" ==> LD
+  OSMAC == "⏹️ STOPS · at a reboot or a logout [the in-memory stores go with it]" ==x SRV
+  OSMAC == "⏹️ STOPS · at a reboot" ==x CADDY
+  AGPLIST -- "📖 READS the job" --> LD
+  LD == "🚀 STARTS · at load (at login), kept alive · launchd" ==> SRV
+  CADDYDEF -- "📖 READS the job" --> LD
+  LD == "🚀 STARTS · at load (at boot), kept alive · launchd" ==> CADDY
+  CADDYDEF -- "📖 READS the Caddyfile" --> CADDY
+  CADDY -- "▶️ RUNS · the same request, proxied to 127.0.0.1:5465" --> SRV
+  TSCFG -- "📖 READS its serve config" --> TS
+  TS -- "▶️ RUNS · the same request, proxied to 127.0.0.1:5465" --> SRV
+  SRV -- "✎ WRITES text · its stderr (the plist sends it here)" --> LOG
+  LSREG -- "📖 READS which app owns the scheme" --> LS
+  LS == "🚀 STARTS · Reveal in Finder.app, with the URL" ==> RAPP
+  BR == "🚀 STARTS · the page and its script, on load" ==> PAGE
+
+  linkStyle 0 stroke:#0e7490,stroke-width:4px,color:#0e7490
+  linkStyle 1 stroke:#0e7490,stroke-width:4px,color:#0e7490
+  linkStyle 2 stroke:#0e7490,stroke-width:4px,color:#0e7490
+  linkStyle 3 stroke:#1d4ed8,stroke-width:2px,color:#1d4ed8
+  linkStyle 4 stroke:#0e7490,stroke-width:4px,color:#0e7490
+  linkStyle 5 stroke:#1d4ed8,stroke-width:2px,color:#1d4ed8
+  linkStyle 6 stroke:#0e7490,stroke-width:4px,color:#0e7490
+  linkStyle 7 stroke:#1d4ed8,stroke-width:2px,color:#1d4ed8
+  linkStyle 8 stroke:#0e7490,stroke-width:2px,color:#0e7490,stroke-dasharray:8 3 2 3
+  linkStyle 9 stroke:#1d4ed8,stroke-width:2px,color:#1d4ed8
+  linkStyle 10 stroke:#0e7490,stroke-width:2px,color:#0e7490,stroke-dasharray:8 3 2 3
+  linkStyle 11 stroke:#111,stroke-width:2px
+  linkStyle 12 stroke:#1d4ed8,stroke-width:2px,color:#1d4ed8
+  linkStyle 13 stroke:#0e7490,stroke-width:4px,color:#0e7490
+  linkStyle 14 stroke:#0e7490,stroke-width:4px,color:#0e7490

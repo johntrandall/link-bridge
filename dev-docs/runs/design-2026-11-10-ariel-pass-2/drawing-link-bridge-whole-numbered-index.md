@@ -1,0 +1,136 @@
+# link-bridge-whole, numbered: every element with its number
+
+One line per element, in number order. Numbers are stable: an element keeps its number when its text changes, a new element takes the next unused number, and a removed element's number is retired and never reused.
+
+## Groups
+
+- **G1** · EXTERNAL: claude-statusline
+- **G2** · EXTERNAL: watchbill
+- **G3** · EXTERNAL: personal-tracker
+- **G4** · EXTERNAL: obsidian-vault-setup
+- **G5** · EXTERNAL: admin-technical (its front-door kit)
+- **G6** · EXTERNAL: the system the wake link names
+- **G7** · EXTERNAL: a requesting system
+- **G8** · TAB: one browser tab, until it closes
+- **G9** · PROCESS: link-bridge serve, until it exits (no Ariel frame; a plain group)
+- **G10** · INSTANCE: one per request
+
+## Nodes
+
+- **N1** · 👤 the human
+- **N2** · ⚙️ the browser (Chrome, Safari; on the Mac or an iPad)
+- **N3** · 📁 public/: the pages [git]
+- **N4** · 📄 ~/.config/link-bridge/actions.toml (mode 0600) @operator:all
+- **N5** · 📄 ~/Library/Logs/link-bridge.log
+- **N6** · ⚙️ Caddy, the front door: link.localhost :80 to :5465 (root)
+- **N7** · 📄 frontdoor/com.link-bridge.front-door.plist (the repo kit) 🕹️@system (NOT INSTALLED)
+- **N8** · ⚙️ Tailscale Serve: susanbones :5465 http and :5466 https (sets Tailscale-User-Login)
+- **N9** · 📄 tailscale serve config (tailscaled) @machine:all
+- **N10** · 🕹️ launchd
+- **N11** · 📄 ~/Library/LaunchAgents/sh.brew.link-bridge.plist (KeepAlive, RunAtLoad; brew services wrote it) 🕹️@per-user
+- **N12** · ⚙️ Launch Services (macOS: who opens a URL scheme)
+- **N13** · 📄 URL-scheme registrations: reveal:// and herdr-jump:// to the two applets @operator:all
+- **N14** · 🏠⚙️ Reveal in Finder.app (applet, ~/Applications)
+- **N15** · 🏠⚙️ Jump to Session.app (applet, ~/Applications)
+- **N16** · 📄 ~/Library/Logs/reveal-in-finder.log, jump-to-session.log
+- **N17** · ⚙️ Finder (open -R)
+- **N18** · Obsidian (with Advanced URI) [obsidian]
+- **N19** · herdr (the server; tab focus, workspace focus) [herdr]
+- **N20** · 🏠[herdr]🪝 herdr-open-links: its link handlers on Ctrl+click (~/dev/herdr-open-links) [herdr]@operator:all 
+- **N21** · 🏗️⚙️ watchbill resume, then herdr-lifecycle spawn
+- **N22** · 🌐 Pushcut on the human's iPhone
+- **N23** · ⚙️ macOS on SusanBones: boot, login, shutdown
+- **N24** · 📁 dev-docs/intake/ [git]
+- **N25** · 🏗️👁️ watchbill's board daemon
+- **N26** · 💲[claude]🤖 💤🗂️ the link-bridge lead designer · opus 
+- **N27** · 📁 the repo: bin/, handler/, public/, README, packaging/ [git]
+- **N28** · GIT HISTORY · link-bridge
+- **N29** · GIT HISTORY · umbridge mirror dev/link-bridge
+- **N30** · 🌐 GitHub: johntrandall/link-bridge, its release
+- **N31** · 📄 johntrandall/tap: Formula/link-bridge.rb [git]
+- **N32** · ⚙️ Homebrew: brew upgrade, brew services
+- **N33** · 🌐 Cloudflare Workers: the public host of public/
+- **N34** · 🏠⚙️ sightline, the status line (claude-statusline)
+- **N35** · 📄 _seats.md and decision cards (watchbill's queue vault)
+- **N36** · 🏠⚙️ record_tap.py (the registered action personal-tracker-tap)
+- **N37** · 🏠⚙️ obsidian-vault-setup's handler app
+- **N38** · 📄 com.johnrandall.local-front-door.plist and its Caddyfile (root, 0644) 🕹️@system
+- **N39** · 💲[claude]🤖 💤🗂️ an asleep seat of the system named in the link · opus 
+- **N40** · 💲[claude]🤖 another system's seat (a requester) 
+- **N41** · 🏠⚙️ a bridge page and its script (public/*.js)
+- **N42** · 🏠⚙️ link-bridge serve :5465 (bin/link-bridge)
+- **N43** · 📄 the wake slot: WAKE_LAST, last wake per seat (in memory) 🔒
+- **N44** · 📄 rate buckets per action (in memory)
+- **N45** · 🏠⚙️ a request thread of link-bridge serve
+
+## Lines
+
+- **E1** · N34 → N1 · 📣 NOTIFIES · a status-line row with a bridge link
+- **E2** · N34 → N6 · ▶️ RUNS · GET /healthz [is link-bridge answering?]
+- **E3** · N35 → N1 · 📖 READS a Wake with or a herdr-owner link
+- **E4** · N1 → N2 · 🚀 STARTS · a tab, clicking a bridge link
+- **E5** · N2 → N6 · ▶️ RUNS · GET /<route> on link.localhost [the fragment never leaves the browser]
+- **E6** · N6 → N42 · ▶️ RUNS · the same request, proxied to 127.0.0.1:5465
+- **E7** · N2 → N8 · ▶️ RUNS · GET /<route> from an iPad [on the tailnet]
+- **E8** · N8 → N42 · ▶️ RUNS · the same request, proxied to 127.0.0.1:5465
+- **E9** · N9 → N8 · 📖 READS its serve config
+- **E10** · N3 → N42 · 📖 READS the page
+- **E11** · N2 → N41 · 🚀 STARTS · the page and its script, on load
+- **E12** · N41 → N12 · [browser]📨 note · reveal://reveal?path=… [Always allow ticked for this host]
+- **E13** · N41 → N12 · [browser]📨 note · obsidian://advanced-uri?… [the open-a-note parameters only]
+- **E14** · N41 → N12 · [browser]📨 note · herdr-jump://session/<uuid> or workspace/…
+- **E15** · N13 → N12 · 📖 READS which app owns the scheme
+- **E16** · N12 → N14 · 🚀 STARTS · Reveal in Finder.app, with the URL
+- **E17** · N12 → N15 · 🚀 STARTS · Jump to Session.app, with the URL
+- **E18** · N12 → N18 · 📨 note · obsidian://…: opens the note [launches Obsidian if needed]
+- **E19** · N12 → N37 · 🚀 STARTS · obsidian-vault-setup://open?path=…
+- **E20** · N14 → N17 · ▶️ RUNS · open -R <path> · via 🛡️ the reveal gate ⊞ · opens reveal-gate
+- **E21** · N14 → N18 · ▶️ RUNS · obsidian vault=… and reveal in navigation [reveal://obsidian] · via 🛡️ the reveal gate ⊞ · opens reveal-gate
+- **E22** · N14 → N1 · 📣 NOTIFIES · a notification: the link was refused
+- **E23** · N14 → N16 · ✎ WRITES text · one line per link
+- **E24** · N15 → N19 · ▶️ RUNS · herdr tab focus, or workspace focus · via 🛡️ the jump gate ⊞
+- **E25** · N15 → N1 · 📣 NOTIFIES · Nobody holds that seat, or the link was refused
+- **E26** · N15 → N16 · ✎ WRITES text · one line per link
+- **E27** · N1 → N19 · ▶️ RUNS · Ctrl+click on a link in a pane
+- **E28** · N19 → N20 · ▶️ RUNS · its link handler, on obsidian://, file://, reveal://, herdr-jump://
+- **E29** · N20 → N12 · 📨 note · open <the link> [obsidian://, file://, reveal://]
+- **E30** · N20 → N19 · ▶️ RUNS · herdr tab focus [herdr-jump://, its own herdr-jump.py, in step with the app]
+- **E31** · N1 → N41 · ▶️ RUNS · presses On the Mac, or Wake it on the Mac
+- **E32** · N41 → N6 · ▶️ RUNS · POST /act/<name> [X-Link-Bridge: 1; on the Mac]
+- **E33** · N41 → N8 · ▶️ RUNS · POST /act/<name> [X-Link-Bridge: 1; from an iPad]
+- **E34** · N22 → N8 · ▶️ RUNS · POST /act/personal-tracker-tap [token, header, https :5466]
+- **E35** · N42 → N45 · 🚀 STARTS · a thread for the request [Host is this bridge, else 403]
+- **E36** · N4 → N45 · 📖 READS the registered action: argv, params, token, logins, rate
+- **E37** · N45 → N44 · ✎ WRITES · this call [token, login, then rate, else 429]
+- **E38** · N45 → N36 · ▶️ RUNS · record_tap.py --date --check --button [values clean; 20 s]
+- **E39** · N45 → N17 · ▶️ RUNS · open -R <path> [POST /act/reveal] · via 🛡️ the reveal gate ⊞ · opens reveal-gate
+- **E40** · N45 → N19 · ▶️ RUNS · herdr tab focus [POST /act/herdr-jump, -owner, -workspace] · via 🛡️ the jump gate ⊞
+- **E41** · N45 → N5 · ✎ WRITES text · who asked, and each refusal
+- **E42** · N43 → N45 · 📖 READS the last wake of this seat [under 60 s ago: 409]
+- **E43** · N45 → N21 · ▶️ RUNS · watchbill resume <system> --seat <seat> [two slugs; 300 s]
+- **E44** · N45 → N43 · ✋ WRITES · the time of this wake [exit 0]
+- **E45** · N21 → N39 · [herdr]🚀 STARTS · the seat in its own workspace, its conversation resumed [💤]
+- **E46** · N11 → N10 · 📖 READS the job
+- **E47** · N10 → N42 · 🚀 STARTS · at load (at login), kept alive · launchd
+- **E48** · N38 → N10 · 📖 READS the job
+- **E49** · N38 → N6 · 📖 READS the Caddyfile
+- **E50** · N10 → N6 · 🚀 STARTS · at load (at boot), kept alive · launchd
+- **E51** · N42 → N5 · ✎ WRITES text · its stderr (the plist sends it here)
+- **E52** · N23 → N42 · ⏹️ STOPS · at a reboot or a logout [the in-memory stores go with it]
+- **E53** · N23 → N6 · ⏹️ STOPS · at a reboot
+- **E54** · N23 → N10 · 🚀 STARTS · at boot; its per-user jobs at login
+- **E55** · N40 → N24 · ✎ WRITES text · an intake note: a route it needs
+- **E56** · N24 → N25 · 📖 READS the intake folder and the board [each pass]
+- **E57** · N25 → N26 · [herdr]👁️ an intake note or a card [live; 💤 resumes] · daemon
+- **E58** · N24 → N26 · 📖 READS the note
+- **E59** · N26 → N27 · ✎ WRITES text · a route, its gate, its tests (build/<name>)
+- **E60** · N26 → N28 · COMMITS · the change, its trailers [explicit paths] · via git and its hooks ⊞
+- **E61** · N28 → N29 · ⬆️ PUSHES · main, by the lead designer
+- **E62** · N28 → N30 · ⬆️ PUSHES · main and the tag v0.1.N, by the lead designer
+- **E63** · N26 → N31 · ✎ + WRITES AND COMMITS · the tag and its sha256
+- **E64** · N31 → N32 · 📖 READS the formula (brew upgrade)
+- **E65** · N32 → N11 · ✎ WRITES text · the plist (brew services start)
+- **E66** · N26 → N33 · ▶️ RUNS · ./deploy.sh: the tests, then wrangler deploy [secrets through op run]
+- **E67** · N26 → N1 · 📣 NOTIFIES · in its tab: the release, or what is outside its standing autonomy
+- **E68** · N45 → N43 · ✋ WRITES · claims the wake slot · via 🔒🛡️ WAKE_LOCK ⊞ [if free, else 409]
+- **E69** · N45 → N43 · ✋ WRITES · releases the wake slot · via 🔒🛡️ WAKE_LOCK ⊞
