@@ -40,7 +40,7 @@ import threading
 import time
 import urllib.parse
 
-VERSION = "0.1.16"
+VERSION = "0.1.17"
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 5465
 
@@ -537,6 +537,25 @@ def cmd_token(_args):
     return 0
 
 
+def stale_handler_files(app):
+    """Names of resolver files bundled in a handler app that differ from the installed handler/ copies."""
+    res = os.path.join(app, "Contents", "Resources")
+    stale = []
+    for name in sorted(os.listdir(HANDLER_DIR)) if os.path.isdir(HANDLER_DIR) else []:
+        if not name.endswith(".py"):
+            continue
+        bundled = os.path.join(res, name)
+        if not os.path.isfile(bundled):
+            continue   # this app does not carry that resolver
+        try:
+            with open(bundled, "rb") as a, open(os.path.join(HANDLER_DIR, name), "rb") as b:
+                if a.read() != b.read():
+                    stale.append(name)
+        except OSError:
+            stale.append(name)
+    return stale
+
+
 def cmd_doctor(args):
     import urllib.request
     ok = True
@@ -562,7 +581,15 @@ def cmd_doctor(args):
     for app_name, scheme in (("Reveal in Finder", "reveal://"), ("Jump to Session", "herdr-jump://")):
         app = os.path.expanduser(f"~/Applications/{app_name}.app")
         if os.path.isdir(app):
-            print(f"handler: ok ({scheme} -> {app})")
+            stale = stale_handler_files(app)
+            if stale:
+                # 0.1.17: the apps carry their own copies of the resolvers, and a Homebrew upgrade
+                # does not rebuild them (found 2026-12-03: 0.1.16 served, the app still ran 0.1.15).
+                print(f"handler: STALE ({scheme} -> {app}): {', '.join(stale)} differ from the installed "
+                      f"{VERSION} copies; run `link-bridge install-handler`")
+                ok = False
+            else:
+                print(f"handler: ok ({scheme} -> {app})")
         else:
             print(f"handler: {app_name}.app missing ({scheme}); run `link-bridge install-handler`")
             ok = False
