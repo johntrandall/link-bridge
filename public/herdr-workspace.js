@@ -12,7 +12,8 @@
   'use strict';
 
   var SCHEME = 'herdr-jump';
-  var WORKSPACE_ID = /^w[A-Za-z0-9]{1,8}$/;
+  // terminal herdr workspace ids (w51) and Herdr app space ids (sp + hex), since 0.1.16
+  var WORKSPACE_ID = /^(w[A-Za-z0-9]{1,8}|sp[0-9a-f]{8,40})$/;
   var LABEL_MAX = 80;
 
   function badLabel(text) {

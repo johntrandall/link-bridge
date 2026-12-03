@@ -113,5 +113,71 @@ class ChainOwner(unittest.TestCase):
         self.assertIsNone(hj.pick_owner("ghost", None, []))
 
 
+class HerdrApp(unittest.TestCase):
+    """0.1.16: Claude sessions and spaces in the Herdr app, found through the driver tool."""
+    APP = "aaaaaaaa-1111-2222-3333-444444444444"
+    SPACE = "sp3dcc9b3d1c5b235f17c73b9813862332"
+
+    def setUp(self):
+        self._herdr, self._driver = hj.herdr, hj.driver
+        self.calls = []
+
+        def no_legacy(*args):
+            raise RuntimeError("server_not_running")
+
+        def fake_driver(*args, timeout=25):
+            self.calls.append(args)
+            if args[-2:] == ("list", "--claude"):
+                return 0, [{"backend": "core", "session_id": self.APP, "tab_id": "tb1"},
+                           {"backend": "core", "session_id": "not-a-uuid"}, "junk"]
+            if args[-1] == "spaces":
+                return 0, [{"backend": "core", "id": self.SPACE, "name": "herdr tweaking"}, {"id": "w51", "name": "x"}]
+            if args[0] == "focus":
+                return 0, {"backend": "core"}
+            return 1, {"error": "unexpected"}
+
+        hj.herdr, hj.driver = no_legacy, fake_driver
+
+    def tearDown(self):
+        hj.herdr, hj.driver = self._herdr, self._driver
+
+    def test_app_sessions_join_the_agent_list_when_terminal_herdr_is_down(self):
+        self.assertEqual(hj.live_agents(), [(self.APP, "session:" + self.APP)])
+
+    def test_a_live_app_session_resolves_and_is_focused_through_the_driver(self):
+        tab, reason = hj.resolve_session(self.APP, hj.live_agents(), {})
+        self.assertEqual((tab, reason), ("session:" + self.APP, "live"))
+        hj.focus(tab)
+        self.assertIn(("focus", self.APP), self.calls)
+
+    def test_terminal_herdr_wins_when_both_hold_the_session(self):
+        hj.herdr = lambda *a: '{"result": {"agents": [{"agent_session": {"value": "%s"}, "tab_id": "w1:t2"}]}}' % self.APP
+        self.assertEqual(hj.live_agents(), [(self.APP, "w1:t2")])
+
+    def test_driver_missing_or_failing_leaves_an_empty_list_not_an_error(self):
+        hj.driver = lambda *a, **k: (127, None)
+        self.assertEqual(hj.live_agents(), [])
+        self.assertEqual(hj.workspaces(), [])
+        hj.driver = lambda *a, **k: (0, {"error": "shape changed"})
+        self.assertEqual(hj.live_agents(), [])
+
+    def test_app_space_by_id_and_by_label(self):
+        self.assertEqual(hj.parse_workspace_url(f"herdr-jump://workspace/{self.SPACE}"), ("id", self.SPACE))
+        self.assertEqual(hj.find_workspace("id", self.SPACE), self.SPACE)
+        self.assertEqual(hj.find_workspace("label", "Herdr Tweaking"), self.SPACE)
+        self.assertIsNone(hj.find_workspace("id", "w51"))   # a legacy-shaped id from the app list is ignored
+        hj.focus_workspace(self.SPACE)
+        self.assertIn(("focus", self.SPACE), self.calls)
+
+    def test_space_ids_stay_strict(self):
+        for bad in ("sp", "spXYZ", "sp3dcc9b3d;rm", "sp" + "a" * 41, "SP3dcc9b3d1c5b235f"):
+            self.assertIsNone(hj.parse_workspace_url(f"herdr-jump://workspace/{bad}"), bad)
+
+    def test_a_failed_app_focus_is_an_error_not_a_silent_success(self):
+        hj.driver = lambda *a, **k: (1, {"error": "window is not open"})
+        with self.assertRaises(RuntimeError):
+            hj.focus("session:" + self.APP)
+
+
 if __name__ == "__main__":
     unittest.main()

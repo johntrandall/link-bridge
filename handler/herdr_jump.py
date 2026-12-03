@@ -33,6 +33,17 @@ LINK_BRIDGE_TERMINAL_APP for iTerm2, Ghostty, ...), because the click came from 
 
 The link is untrusted input: the uuid and the workspace id must match strictly, a label is only ever
 compared to `herdr workspace list` output, and nothing from the URL ever reaches a shell.
+
+The Herdr app (0.1.16, 2026-12-03). John is moving from terminal herdr to the Herdr desktop app on
+herdr-core, and both must keep working. Every live Claude session in the app is found through the
+standalone driver tool (`~/.local/bin/herdr-driver`, earlier named herdr-sessions), which knows
+both herdrs and answers in one JSON shape. Its sessions join `herdr agent list` in step 1 above, so
+steps 2 and 3 (seat owner, same user-given name) work for app sessions too. A session found that
+way is focused with the driver's `focus`, which selects its space, tab, and pane in the app and
+never starts anything. `herdr-jump://workspace/<sp…>` and a workspace label are looked up in the
+app's spaces as well. Terminal herdr not running is not an error: its lists are simply empty. The
+driver missing or failing is not an error either: the terminal-herdr path runs as before.
+Notifications fall back to a macOS notification when terminal herdr cannot show one.
 Log: ~/Library/Logs/jump-to-session.log
 """
 import datetime
@@ -48,8 +59,10 @@ import urllib.parse
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 LINK = re.compile(r"herdr-jump://session/([0-9a-fA-F-]{36})/?")
 OWNER_LINK = re.compile(r"herdr-jump://owner/([0-9a-fA-F-]{36})/?")
-WORKSPACE_ID = re.compile(r"w[A-Za-z0-9]{1,8}")
-WORKSPACE_LINK = re.compile(r"herdr-jump://workspace/(w[A-Za-z0-9]{1,8})/?")
+WORKSPACE_ID = re.compile(r"w[A-Za-z0-9]{1,8}|sp[0-9a-f]{8,40}")
+WORKSPACE_LINK = re.compile(r"herdr-jump://workspace/(w[A-Za-z0-9]{1,8}|sp[0-9a-f]{8,40})/?")
+APP_SPACE_ID = re.compile(r"sp[0-9a-f]{8,40}")
+APP_SESSION = "session:"   # a focus target that is a Claude session in the Herdr app, not a herdr tab id
 WORKSPACE_LABEL_LINK = re.compile(r"herdr-jump://workspace/label/([^/?#]{1,400})/?")
 LABEL_MAX = 80
 HERDR = os.environ.get("HERDR_BIN_PATH") or "/opt/homebrew/bin/herdr"
@@ -76,9 +89,70 @@ def herdr(*args):
     return out.stdout
 
 
+def driver_path():
+    """The standalone driver tool by absolute path (the service has a bare PATH), or None."""
+    override = os.environ.get("HERDR_DRIVER_BIN")
+    if override:
+        return override if os.path.exists(override) else None
+    for name in ("herdr-driver", "herdr-sessions"):
+        p = os.path.expanduser("~/.local/bin/" + name)
+        if os.path.exists(p):   # False for a dangling link
+            return p
+    return None
+
+
+def driver(*args, timeout=25):
+    """(exit code, parsed JSON or None) from the driver tool. (127, None) when it is not installed.
+    Never raises: a driver problem must leave the terminal-herdr path working."""
+    tool = driver_path()
+    if not tool:
+        return 127, None
+    env = dict(os.environ)
+    env["PATH"] = ":".join([os.path.expanduser("~/.local/bin"), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"])
+    try:
+        out = subprocess.run([tool, "--json", *args], capture_output=True, text=True, timeout=timeout, env=env)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        log(f"driver {' '.join(args[:2])} did not run: {e}")
+        return 126, None
+    try:
+        return out.returncode, (json.loads(out.stdout) if out.stdout.strip() else None)
+    except ValueError:
+        return out.returncode, None
+
+
+def app_agents():
+    """[(claude session id, "session:<id>")] for every Claude session the driver sees in the Herdr app."""
+    rc, rows = driver("--backend", "core", "list", "--claude")
+    if rc != 0 or not isinstance(rows, list):
+        return []
+    return [(r["session_id"], APP_SESSION + r["session_id"]) for r in rows
+            if isinstance(r, dict) and UUID.fullmatch(str(r.get("session_id") or ""))]
+
+
+def app_spaces():
+    """[{"workspace_id": <sp id>, "label": <name>}] for the Herdr app's spaces, in workspaces() shape."""
+    rc, rows = driver("--backend", "core", "spaces")
+    if rc != 0 or not isinstance(rows, list):
+        return []
+    out = []
+    for r in rows:
+        sid = str((r or {}).get("space_id") or (r or {}).get("id") or "")
+        if APP_SPACE_ID.fullmatch(sid):
+            out.append({"workspace_id": sid, "label": (r.get("space_name") or r.get("name") or "")})
+    return out
+
+
 def notify(title, body):
     try:
         herdr("notification", "show", title, "--body", body)
+        return
+    except Exception as e:  # noqa: BLE001
+        log(f"herdr notify failed ({e}); using a macOS notification")
+    try:
+        safe = lambda t: str(t).replace("\\", "").replace('"', "'")  # noqa: E731
+        subprocess.run(["/usr/bin/osascript", "-e",
+                        f'display notification "{safe(body)}" with title "{safe(title)}"'],
+                       capture_output=True, timeout=10)
     except Exception as e:  # noqa: BLE001
         log(f"notify failed: {e}")
 
@@ -165,8 +239,14 @@ def label_matches(label, wanted):
 
 
 def workspaces():
-    data = json.loads(herdr("workspace", "list"))
-    return data.get("result", data).get("workspaces", [])
+    """Terminal herdr's workspaces followed by the Herdr app's spaces. Either side may be empty."""
+    try:
+        data = json.loads(herdr("workspace", "list"))
+        rows = data.get("result", data).get("workspaces", [])
+    except Exception as e:  # noqa: BLE001  terminal herdr not running is not an error
+        log(f"terminal herdr workspaces unavailable: {e}")
+        rows = []
+    return rows + app_spaces()
 
 
 def find_workspace(kind, value):
@@ -180,6 +260,11 @@ def find_workspace(kind, value):
 
 
 def focus_workspace(workspace_id):
+    if APP_SPACE_ID.fullmatch(workspace_id):
+        rc, out = driver("focus", workspace_id)
+        if rc != 0:
+            raise RuntimeError((out or {}).get("error") or f"could not focus space {workspace_id}")
+        return
     herdr("workspace", "focus", workspace_id)
     if subprocess.run(["/usr/bin/pgrep", "-xq", TERMINAL_APP], capture_output=True).returncode == 0:
         subprocess.run(["/usr/bin/open", "-a", TERMINAL_APP], capture_output=True)
@@ -274,12 +359,25 @@ def pick_owner(name, chains, sessions):
 
 
 def live_agents():
-    data = json.loads(herdr("agent", "list"))
-    agents = data.get("result", data).get("agents", [])
-    return [((a.get("agent_session") or {}).get("value"), a.get("tab_id")) for a in agents]
+    """[(claude session id, focus target)]: terminal herdr's agent panes (target = tab id), then the
+    Herdr app's Claude sessions (target = "session:<id>"). Either side may be empty."""
+    try:
+        data = json.loads(herdr("agent", "list"))
+        agents = data.get("result", data).get("agents", [])
+        rows = [((a.get("agent_session") or {}).get("value"), a.get("tab_id")) for a in agents]
+    except Exception as e:  # noqa: BLE001  terminal herdr not running is not an error
+        log(f"terminal herdr agents unavailable: {e}")
+        rows = []
+    seen = {sid for sid, _ in rows if sid}
+    return rows + [(sid, target) for sid, target in app_agents() if sid not in seen]
 
 
 def focus(tab_id):
+    if tab_id.startswith(APP_SESSION):
+        rc, out = driver("focus", tab_id[len(APP_SESSION):])
+        if rc != 0:
+            raise RuntimeError((out or {}).get("error") or "the driver could not focus that session")
+        return   # the driver brings the Herdr window forward itself
     herdr("tab", "focus", tab_id)
     # The click came from a browser; bring the terminal that hosts herdr forward.
     if subprocess.run(["/usr/bin/pgrep", "-xq", TERMINAL_APP], capture_output=True).returncode == 0:
